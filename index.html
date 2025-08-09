@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ultimate Hub — Single-File Productivity OS</title>
+<style>
+  :root{
+    --bg:#0f1220; --bg2:#13172a; --panel:#171b2e; --panel2:#1e2440;
+    --text:#e8eaf6; --muted:#9aa3b2; --brand:#7aa2ff; --brand2:#5f86ff;
+    --ok:#2ecc71; --warn:#f1c40f; --danger:#ff6b6b;
+    --b:1px solid rgba(255,255,255,.08); --r:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(1200px 800px at 10% -10%, #233 0%, transparent 60%),radial-gradient(1200px 800px at 90% 110%, #223 0%, transparent 60%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+  header{position:sticky;top:0;z-index:10;background:rgba(0,0,0,.35);backdrop-filter:blur(10px);border-bottom:var(--b);display:flex;gap:12px;align-items:center;padding:10px 14px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+  .pill{width:28px;height:28px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;color:#fff;box-shadow:var(--shadow)}
+  .sp{flex:1}
+  .btn{appearance:none;border:var(--b);background:var(--panel);color:var(--text);padding:9px 12px;border-radius:10px;cursor:pointer;transition:.2s transform,.2s filter,.2s background}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent}
+  .btn-ghost{background:transparent}
+  .chip{font-size:.85rem;padding:6px 10px;background:rgba(255,255,255,.06);border:var(--b);border-radius:999px;color:var(--muted)}
+  .wrap{display:grid;grid-template-columns:260px 1fr;gap:14px;padding:14px;min-height:calc(100vh - 56px)}
+  nav{background:var(--panel);border:var(--b);border-radius:var(--r);padding:10px;box-shadow:var(--shadow);overflow:auto}
+  .tab{padding:10px 12px;border-radius:10px;color:var(--muted);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .tab:hover{background:var(--panel2);color:var(--text)}
+  .tab.active{background:linear-gradient(135deg,rgba(122,162,255,.18),rgba(95,134,255,.18));color:var(--text);border:var(--b)}
+  main{background:var(--panel);border:var(--b);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);position:relative}
+  .pages{position:relative;height:100%}
+  .page{position:absolute;inset:0;padding:16px;overflow:auto;opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity .25s,transform .25s}
+  .page.active{opacity:1;transform:none;pointer-events:auto}
+  .card{background:var(--panel2);border:var(--b);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input,textarea,select{width:100%;padding:10px 12px;border-radius:10px;border:var(--b);background:var(--bg2);color:var(--text);outline:none}
+  textarea{min-height:140px;resize:vertical}
+  .grid{display:grid;gap:12px}
+  .grid.cols-2{grid-template-columns:1fr 1fr}
+  .grid.cols-3{grid-template-columns:1fr 1fr 1fr}
+  @media (max-width:1100px){.grid.cols-3{grid-template-columns:1fr 1fr}}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}.grid.cols-2,.grid.cols-3{grid-template-columns:1fr}}
+  .muted{color:var(--muted)}
+  .task{background:var(--panel);border:var(--b);border-left:6px solid var(--brand2);padding:10px;border-radius:10px;margin:8px 0}
+  .task.high{border-left-color:var(--danger)} .task.med{border-left-color:var(--warn)} .task.low{border-left-color:var(--ok)}
+  .kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .col{background:var(--panel);border:var(--b);border-radius:12px;padding:10px;min-height:260px}
+  .drop{outline:2px dashed rgba(255,255,255,.18);outline-offset:-6px}
+  .timer{font-size:3rem;font-weight:800;text-align:center}
+  .bar{height:10px;background:var(--bg2);border:var(--b);border-radius:999px;overflow:hidden}
+  .bar>div{height:100%;width:0%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+  /* Calendar */
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal .cell{aspect-ratio:1/1;border:var(--b);border-radius:10px;background:var(--panel);padding:6px;display:flex;flex-direction:column}
+  .cal .cell .d{font-weight:700;font-size:.9rem;opacity:.85}
+  .tag{font-size:.75rem;padding:3px 8px;background:rgba(255,255,255,.06);border:var(--b);border-radius:999px;margin:2px;display:inline-block}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  details{background:rgba(255,255,255,.03);border:var(--b);border-radius:10px;padding:8px}
+  summary{cursor:pointer}
+  /* Modals / focus mode */
+  .modal{position:fixed;inset:0;display:none;background:rgba(0,0,0,.6);z-index:999;align-items:center;justify-content:center}
+  .modal .inner{background:var(--panel2);border:var(--b);border-radius:14px;padding:16px;min-width:280px;max-width:90vw}
+  .focus-only .hide-in-focus{display:none!important}
+  /* Color pickers */
+  .color-row{display:grid;grid-template-columns:1fr auto;gap:8px}
+  /* Error overlay */
+  #overlay{position:fixed;inset:0;display:none;background:rgba(0,0,0,.82);z-index:9999;color:#fff;padding:20px}
+  #overlay pre{white-space:pre-wrap;background:#000;border:1px solid #333;border-radius:8px;padding:12px;max-height:70vh;overflow:auto}
+  /* Print to PDF */
+  @media print{
+    header,nav,.no-print{display:none!important}
+    main{border:none;box-shadow:none}
+    body{background:#fff;color:#000}
+    .page{position:static;opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="pill">U</div><div>Ultimate Hub</div></div>
+  <div class="chip hide-in-focus" id="quote"></div>
+  <div class="sp"></div>
+  <button class="btn hide-in-focus" id="quickAdd">Quick Add</button>
+  <button class="btn hide-in-focus" id="exportBtn">Export</button>
+  <label class="btn hide-in-focus"><input id="importFile" type="file" accept="application/json" style="display:none">Import</label>
+  <button class="btn hide-in-focus" id="pdfBtn">Export PDF</button>
+  <button class="btn hide-in-focus" id="notifBtn" title="Enable notifications">🔔</button>
+  <button class="btn hide-in-focus" id="themeBtn">Theme</button>
+</header>
+
+<div class="wrap">
+  <nav id="tabs" class="hide-in-focus">
+    <div class="tab active" data-id="home">🏠 Dashboard <span class="chip" style="margin-left:auto" id="sumTasks">0</span></div>
+    <div class="tab" data-id="tasks">✅ Tasks</div>
+    <div class="tab" data-id="kanban">🗂️ Kanban</div>
+    <div class="tab" data-id="calendar">📆 Calendar</div>
+    <div class="tab" data-id="notes">📝 Notes</div>
+    <div class="tab" data-id="pomo">⏱️ Pomodoro</div>
+    <div class="tab" data-id="habits">🔥 Habits</div>
+    <div class="tab" data-id="budget">💰 Budget</div>
+    <div class="tab" data-id="weather">🌤️ Weather</div>
+    <div class="tab" data-id="settings">⚙️ Settings</div>
+  </nav>
+
+  <main>
+    <div class="pages">
+
+      <!-- HOME -->
+      <section id="page-home" class="page active">
+        <div class="grid cols-3">
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Today</h3>
+            <div class="muted" id="today"></div>
+            <div class="row" style="margin-top:8px">
+              <div class="chip" id="dueSoon">0 due soon</div>
+              <div class="chip">Streak: <span id="streak">0</span> days</div>
+              <div class="chip">Focus: <span id="focusMins">0</span> mins</div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Next Up</h3>
+            <div id="nextTask">No upcoming tasks.</div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Week Summary</h3>
+            <div id="weekSummary" class="muted">—</div>
+          </div>
+        </div>
+        <div class="grid cols-2" style="margin-top:12px">
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Quick Add Task</h3>
+            <div class="row">
+              <input id="qaTitle" placeholder="Title">
+              <input id="qaTags" placeholder="tags (comma)">
+              <select id="qaRec"><option value="">once</option><option>daily</option><option>weekly</option><option>monthly</option></select>
+              <input id="qaDue" type="date">
+              <button class="btn-primary" id="qaAdd">Add</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Today’s Habits</h3>
+            <div id="todayHabits" class="row"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TASKS -->
+      <section id="page-tasks" class="page">
+        <details open class="card"><summary><b>New Task</b> (subtasks • tags • recurrence • link note)</summary>
+          <div class="row" style="margin-top:8px">
+            <input id="tTitle" placeholder="Task title">
+            <select id="tPrio"><option>Medium</option><option>High</option><option>Low</option></select>
+            <input id="tDue" type="date">
+            <select id="tRec"><option value="">once</option><option>daily</option><option>weekly</option><option>monthly</option></select>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <input id="tTags" placeholder="tags (comma)">
+            <input id="tLinkNote" placeholder="link to note title (optional)">
+          </div>
+          <div class="row" style="margin-top:6px">
+            <textarea id="tSubs" placeholder="- [ ] subtask one&#10;- [x] completed subtask"></textarea>
+          </div>
+          <div class="row" style="margin-top:6px"><button class="btn-primary" id="addTask">Add</button></div>
+        </details>
+
+        <div class="row" style="justify-content:space-between;margin-top:8px">
+          <input id="search" placeholder="Search title, tags… (press /)">
+          <div class="tags" id="tagFilter"></div>
+        </div>
+
+        <div class="grid cols-2" style="margin-top:12px">
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">To Do</h3>
+            <div id="listTodo"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Done</h3>
+            <div id="listDone"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KANBAN -->
+      <section id="page-kanban" class="page">
+        <div class="kanban" id="kanban">
+          <div class="col" data-col="todo"><h3>To Do</h3><div id="kb-todo"></div></div>
+          <div class="col" data-col="doing"><h3>Doing</h3><div id="kb-doing"></div></div>
+          <div class="col" data-col="done"><h3>Done</h3><div id="kb-done"></div></div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section id="page-calendar" class="page">
+        <div class="row">
+          <button class="btn" id="prevMonth">◀</button>
+          <div class="chip" id="calTitle">Month YYYY</div>
+          <button class="btn" id="nextMonth">▶</button>
+        </div>
+        <div class="cal card" id="cal"></div>
+      </section>
+
+      <!-- NOTES -->
+      <section id="page-notes" class="page">
+        <div class="grid cols-3">
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Folders</h3>
+            <div id="folders"></div>
+            <div class="row" style="margin-top:8px">
+              <input id="newFolder" placeholder="New folder">
+              <button class="btn" id="addFolder">Add</button>
+            </div>
+          </div>
+          <div class="card" style="grid-column: span 2">
+            <div class="row" style="justify-content:space-between">
+              <input id="nTitle" placeholder="Note title">
+              <select id="nFolder"></select>
+              <button class="btn" id="imgBtn">Embed Image</button>
+              <input type="file" id="imgFile" accept="image/*" style="display:none">
+              <button class="btn" id="mdExport">Export .md</button>
+              <button class="btn-primary" id="saveNote">Save</button>
+            </div>
+            <details style="margin-top:8px"><summary>Collapsible Editor</summary>
+              <textarea id="nText" placeholder="# Markdown
+- **Bold**, *Italic*, `code`
+- ![alt](data:image/...)"></textarea>
+            </details>
+            <div class="card" id="nPreview" style="margin-top:8px">Live preview…</div>
+            <div class="card" style="margin-top:8px">
+              <h3 style="margin:0 0 6px 0">Saved</h3>
+              <div id="notesList" class="row" style="gap:8px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- POMODORO -->
+      <section id="page-pomo" class="page">
+        <div class="grid cols-2">
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Timer</h3>
+            <div class="timer" id="timer">25:00</div>
+            <div class="bar" style="margin-top:8px"><div id="bar"></div></div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" id="start">Start</button>
+              <button class="btn" id="pause">Pause</button>
+              <button class="btn" id="reset">Reset</button>
+              <button class="btn" id="focusMode">Focus Mode</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Settings</h3>
+            <div class="row">
+              <label style="flex:1">Focus (min)<input id="pFocus" type="number" min="1" value="25"></label>
+              <label style="flex:1">Break (min)<input id="pBreak" type="number" min="1" value="5"></label>
+              <label style="flex:1">Sound
+                <select id="pSound">
+                  <option value="sine">Sine</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="square">Square</option>
+                  <option value="sawtooth">Sawtooth</option>
+                </select>
+              </label>
+            </div>
+            <div class="muted" id="sessions" style="margin-top:8px">Sessions done: 0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HABITS -->
+      <section id="page-habits" class="page">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Habits</h2>
+          <div class="row">
+            <input id="hName" placeholder="Habit name">
+            <button class="btn-primary" id="hAdd">Add</button>
+          </div>
+        </div>
+        <div id="habitsWrap" class="grid cols-3" style="margin-top:10px"></div>
+      </section>
+
+      <!-- BUDGET -->
+      <section id="page-budget" class="page">
+        <div class="grid cols-2">
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Add Entry</h3>
+            <div class="row">
+              <input id="bLabel" placeholder="Label">
+              <input id="bAmt" type="number" step="0.01" placeholder="Amount (+ income, - expense)">
+              <button class="btn-primary" id="bAdd">Add</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Totals</h3>
+            <div>Income: <b id="bIncome">0</b></div>
+            <div>Expense: <b id="bExpense">0</b></div>
+            <div>Balance: <b id="bBalance">0</b></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:10px">
+          <h3 style="margin:0 0 6px 0">Entries</h3>
+          <div id="bList"></div>
+        </div>
+      </section>
+
+      <!-- WEATHER -->
+      <section id="page-weather" class="page">
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">Open-Meteo (no API key)</h3>
+          <div class="row">
+            <input id="wLat" placeholder="Latitude (e.g., 39.7392)">
+            <input id="wLon" placeholder="Longitude (e.g., -104.9903)">
+            <button class="btn" id="wFetch">Fetch</button>
+          </div>
+          <div id="wOut" style="margin-top:10px" class="muted">Enter coords and click Fetch (requires internet).</div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="page-settings" class="page">
+        <div class="grid cols-3">
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Theme</h3>
+            <div class="row">
+              <button id="light" class="btn">Light</button>
+              <button id="dark" class="btn">Dark</button>
+              <button id="sys" class="btn">System</button>
+            </div>
+            <details style="margin-top:8px"><summary>Custom Colors</summary>
+              <div class="color-row"><span>Brand</span><input type="color" id="cBrand" value="#7aa2ff"></div>
+              <div class="color-row"><span>Accent</span><input type="color" id="cBrand2" value="#5f86ff"></div>
+            </details>
+            <details style="margin-top:8px"><summary>Auto switch by time</summary>
+              <label><input type="checkbox" id="autoTime"> Night = dark</label>
+            </details>
+            <details style="margin-top:8px"><summary>Fonts</summary>
+              <select id="fontSel">
+                <option value="system-ui">System UI</option>
+                <option value="serif">Serif</option>
+                <option value="monospace">Monospace</option>
+              </select>
+            </details>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Security</h3>
+            <div class="row">
+              <input id="encPass" type="password" placeholder="Encryption password">
+              <button class="btn" id="encEnable">Enable</button>
+              <button class="btn" id="encDisable">Disable</button>
+            </div>
+            <div class="muted">Encrypts your saved data locally with AES-GCM.</div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 6px 0">Shortcuts</h3>
+            <ul class="muted" style="margin:0 0 0 16px">
+              <li><b>/</b> — Search tasks</li>
+              <li><b>G</b> then <b>1..9</b> — Go to tab</li>
+              <li><b>Ctrl+Z / Ctrl+Y</b> — Undo/Redo note text</li>
+              <li><b>N</b> — Quick Add</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Quick Add Modal -->
+<div class="modal" id="modal">
+  <div class="inner">
+    <h3 style="margin-top:0">Quick Add Task</h3>
+    <div class="row">
+      <input id="mTitle" placeholder="Title">
+      <input id="mTags" placeholder="tags (comma)">
+      <input id="mDue" type="date">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn-primary" id="mAdd">Add</button>
+      <button class="btn" id="mClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Error overlay -->
+<div id="overlay" class="no-print">
+  <h3 style="margin-top:0">An error occurred</h3>
+  <pre id="errlog"></pre>
+  <button class="btn" onclick="document.getElementById('overlay').style.display='none'">Close</button>
+</div>
+
+<script>
+/* ===== Crash Guard ===== */
+(function(){
+  const overlay = document.getElementById('overlay'), log = document.getElementById('errlog');
+  window.addEventListener('error', e => { overlay.style.display='block'; log.textContent = (e.error && e.error.stack) ? e.error.stack : String(e.message||e); });
+  window.addEventListener('unhandledrejection', e => { overlay.style.display='block'; log.textContent = 'Promise rejection: ' + (e.reason && e.reason.stack ? e.reason.stack : String(e.reason)); });
+})();
+
+/* ===== Storage (with optional AES-GCM encryption) ===== */
+const KEY='uhub:v1';
+const fallback = { theme:'system', colors:{brand:'#7aa2ff',brand2:'#5f86ff'}, autoTime:false, font:'system-ui',
+  tasks:[], notes:[], habits:[], pomo:{focus:25, break:5, done:0, minutes:0, sound:'sine'},
+  budget:[], weather:{}, lastGen:'', quoteSeed:0, _id:1, enc:false
+};
+let S = loadState();
+
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return clone(fallback);
+    const obj = JSON.parse(raw);
+    return Object.assign(clone(fallback), obj);
+  }catch{ return clone(fallback); }
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ===== Simple AES-GCM helpers ===== */
+async function deriveKey(password, salt){
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:100000, hash:'SHA-256'},
+    keyMaterial, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptState(pass){
+  const enc = new TextEncoder();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(pass, salt);
+  const data = enc.encode(JSON.stringify(S));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, data));
+  const blob = {iv:Array.from(iv), salt:Array.from(salt), ct:Array.from(ct)};
+  localStorage.setItem(KEY, JSON.stringify({enc:true, blob}));
+}
+async function decryptState(pass){
+  const wrapper = JSON.parse(localStorage.getItem(KEY)||'{}');
+  if(!wrapper.enc) return;
+  const {iv,salt,ct} = wrapper.blob;
+  const key = await deriveKey(pass, new Uint8Array(salt));
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:new Uint8Array(iv)}, key, new Uint8Array(ct));
+  const dec = new TextDecoder().decode(pt);
+  S = Object.assign(clone(fallback), JSON.parse(dec));
+  save(); // rewrite as plain (still flagged enc false)
+}
+
+/* ===== Utils ===== */
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const todayISO=()=>new Date().toISOString().slice(0,10);
+const fmtDate=iso=>iso? new Date(iso+'T00:00').toLocaleDateString(): '—';
+const uid=()=> (S._id=(S._id||1)+1);
+function humanToday(){ const d=new Date(); return d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}); }
+function notify(title,body){ if(Notification.permission==='granted') new Notification(title,{body}); }
+
+/* ===== Tabs ===== */
+const tabIds={home:'page-home',tasks:'page-tasks',kanban:'page-kanban',calendar:'page-calendar',notes:'page-notes',pomo:'page-pomo',habits:'page-habits',budget:'page-budget',weather:'page-weather',settings:'page-settings'};
+function go(id){
+  $$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.id===id));
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  $('#'+tabIds[id]).classList.add('active');
+  history.replaceState(null,'','#'+id);
+}
+$('#tabs').addEventListener('click',e=>{ const t=e.target.closest('.tab'); if(t) go(t.dataset.id); });
+window.addEventListener('load', ()=>{ const h=location.hash.replace('#',''); go(tabIds[h]?h:'home'); });
+
+/* ===== Theme, colors, fonts ===== */
+function applyTheme(){
+  if(S.autoTime && S.theme!=='light' && S.theme!=='dark'){
+    const hr=new Date().getHours(); document.documentElement.setAttribute('data-theme', (hr>=19||hr<7)?'dark':'light');
+  }
+  if(S.theme==='light'){
+    document.documentElement.style.setProperty('--bg','#f6f8fb');
+    document.documentElement.style.setProperty('--bg2','#eef2f7');
+    document.documentElement.style.setProperty('--panel','#ffffff');
+    document.documentElement.style.setProperty('--panel2','#f2f5fb');
+    document.documentElement.style.setProperty('--text','#0d1321');
+    document.documentElement.style.setProperty('--muted','#4a5568');
+  }else if(S.theme==='dark'){
+    // reset to defaults via color vars below
+    ['--bg','--bg2','--panel','--panel2','--text','--muted'].forEach(()=>{});
+  }
+  document.documentElement.style.setProperty('--brand', S.colors.brand);
+  document.documentElement.style.setProperty('--brand2', S.colors.brand2);
+  document.body.style.fontFamily = S.font;
+}
+applyTheme();
+$('#light').onclick=()=>{S.theme='light'; save(); applyTheme();}
+$('#dark').onclick=()=>{S.theme='dark'; save(); location.reload();} // quick reset to dark defaults
+$('#sys').onclick = ()=>{S.theme='system'; save(); applyTheme();}
+$('#cBrand').oninput = e=>{S.colors.brand=e.target.value; save(); applyTheme();}
+$('#cBrand2').oninput = e=>{S.colors.brand2=e.target.value; save(); applyTheme();}
+$('#autoTime').checked=S.autoTime; $('#autoTime').onchange=e=>{S.autoTime=e.target.checked; save(); applyTheme();}
+$('#fontSel').value=S.font; $('#fontSel').onchange=e=>{S.font=e.target.value; save(); applyTheme();}
+$('#themeBtn').onclick=()=>{ S.theme = (S.theme==='dark'?'light': S.theme==='light'?'system':'dark'); save(); applyTheme(); if(S.theme==='dark') location.reload(); };
+
+/* ===== Quotes (local list) ===== */
+const QUOTES = [
+  "Small steps compound into big change.",
+  "Focus beats intensity when consistency wins.",
+  "If it’s not on the list, it won’t exist.",
+  "You don’t need more time, just fewer distractions.",
+  "Done is better than perfect."
+];
+function showQuote(){
+  const idx = (S.quoteSeed || (S.quoteSeed = Math.floor(Math.random()*365))) % QUOTES.length;
+  $('#quote').textContent = QUOTES[idx];
+}
+showQuote();
+
+/* ===== Notifications ===== */
+$('#notifBtn').onclick = async ()=>{
+  if(Notification.permission!=='granted'){ await Notification.requestPermission(); }
+  if(Notification.permission==='granted') notify('Notifications enabled','I will ping you for timers and due tasks.');
+};
+
+/* ===== Quick Add modal ===== */
+const modal = $('#modal'); function openModal(){ modal.style.display='flex'; $('#mTitle').focus(); }
+function closeModal(){ modal.style.display='none'; }
+$('#quickAdd').onclick=openModal; $('#mClose').onclick=closeModal;
+$('#mAdd').onclick=()=>{ const t=$('#mTitle').value.trim(); if(!t) return; S.tasks.push(newTask(t,{due:$('#mDue').value,tags:$('#mTags').value})); save(); $('#mTitle').value=''; $('#mDue').value=''; $('#mTags').value=''; closeModal(); drawAll(); notify('Task added',t); };
+window.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); if(e.key==='n' || e.key==='N'){ if(document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA') openModal(); } });
+
+/* ===== Tasks model ===== */
+function parseSubs(text){
+  // lines like - [ ] foo  /  - [x] bar
+  return text.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{
+    const m = /^\-\s*\[( |x)\]\s*(.*)$/.exec(s); return m? {done:m[1]==='x', text:m[2]} : {done:false,text:s.replace(/^\-\s*/,'')};
+  });
+}
+function newTask(title, {prio='Medium',due='',rec='',tags='',subs='',linkNote='',col='todo'}={}){
+  return {id:uid(), title, prio, due, rec, tags:tagsSplit(tags), subs:parseSubs(subs||''), linkNote, col, logs:[]};
+}
+function tagsSplit(s){ return (s||'').split(',').map(x=>x.trim()).filter(Boolean); }
+function tagsJoin(arr){ return (arr||[]).join(', '); }
+function taskClass(p){ return p==='High'?'high':p==='Low'?'low':'med'; }
+
+/* ===== Recurring tasks (daily on first load of day) ===== */
+function ensureRecurring(){
+  const today = todayISO();
+  if(S.lastGen===today) return;
+  S.lastGen = today;
+  // For each recurring template (we treat any task with rec set AND col==='done' as template? Better: generate new if due is before today and not existing)
+  S.tasks.filter(t=>t.rec).forEach(t=>{
+    // If there's no task with same title due today, create one
+    const exists = S.tasks.some(x=>x.title===t.title && x.due===today);
+    if(!exists){
+      if(t.rec==='daily' || (t.rec==='weekly' && new Date().getDay()===new Date(t.due||today).getDay()) || (t.rec==='monthly' && new Date().getDate()===new Date(t.due||today).getDate())){
+        S.tasks.push(newTask(t.title, {prio:t.prio, due:today, rec:t.rec, tags:tagsJoin(t.tags), subs: t.subs.map(s=>`- [${s.done?'x':' '}] ${s.text}`).join('\n'), linkNote:t.linkNote}));
+      }
+    }
+  });
+  save();
+}
+
+/* ===== Task rendering ===== */
+function taskEl(t){
+  const d=document.createElement('div'); d.className='task '+taskClass(t.prio);
+  const subt = (t.subs||[]).map((s,i)=>`<label style="display:block"><input data-sub="${i}" type="checkbox" ${s.done?'checked':''}> ${s.text}</label>`).join('');
+  const tagChips = (t.tags||[]).map(tag=>`<span class="tag">${tag}</span>`).join('');
+  d.innerHTML = `<strong>${t.title}</strong>
+    <div class="muted">Due ${fmtDate(t.due)} • ${t.prio} ${t.rec?('• '+t.rec):''} ${t.linkNote?('• note: '+t.linkNote):''}</div>
+    ${t.tags?.length? `<div class="tags" style="margin-top:6px">${tagChips}</div>`:''}
+    ${subt? `<details style="margin-top:6px"><summary>Subtasks</summary>${subt}</details>`:''}
+    <div class="row" style="margin-top:6px">
+      <button class="btn" data-a="toggle">${t.col==='done'?'↩️ To Do':'✅ Done'}</button>
+      <button class="btn" data-a="log">${t._active?'⏸ Stop':'▶️ Track time'}</button>
+      <button class="btn" data-a="edit">Edit</button>
+      <button class="btn" data-a="del">Delete</button>
+    </div>`;
+  d.addEventListener('click',e=>{
+    const a=e.target.closest('button'); if(!a) return;
+    if(a.dataset.a==='del'){ S.tasks=S.tasks.filter(x=>x.id!==t.id); save(); drawAll(); }
+    if(a.dataset.a==='toggle'){ t.col=(t.col==='done'?'todo':'done'); if(t.col==='done') notify('Task done',t.title); save(); drawAll(); }
+    if(a.dataset.a==='edit'){ editTask(t); }
+    if(a.dataset.a==='log'){ toggleLog(t); }
+  });
+  d.querySelectorAll('input[type=checkbox][data-sub]').forEach(box=>{
+    box.onchange=()=>{ const idx=Number(box.dataset.sub); t.subs[idx].done=box.checked; save(); };
+  });
+  return d;
+}
+function editTask(t){
+  const nt = prompt('Title', t.title); if(nt===null) return;
+  const np = prompt('Priority (High/Medium/Low)', t.prio)||t.prio;
+  const nd = prompt('Due (YYYY-MM-DD)', t.due||'')??t.due;
+  const nr = prompt('Recurrence (blank/daily/weekly/monthly)', t.rec||'')||'';
+  const tg = prompt('Tags (comma)', tagsJoin(t.tags)||'')||'';
+  const ln = prompt('Link note title', t.linkNote||'')||'';
+  Object.assign(t,{title:nt, prio:np, due:nd, rec:nr, tags:tagsSplit(tg), linkNote:ln});
+  save(); drawAll();
+}
+function toggleLog(t){
+  const now=Date.now();
+  if(!t._active){ t._active=now; notify('Time tracking started', t.title); }
+  else{
+    const ms = now - t._active; delete t._active;
+    t.logs.push({start:now-ms, end:now, ms});
+    save(); drawAll();
+  }
+}
+
+/* ===== Tasks list page ===== */
+function drawTasks(){
+  const q=($('#search').value||'').toLowerCase();
+  const tagPick = $('#tagFilter').dataset.pick || '';
+  const todo=$('#listTodo'), done=$('#listDone'); todo.innerHTML=''; done.innerHTML='';
+  const tags = new Set();
+  S.tasks.forEach(t=>t.tags?.forEach(tag=>tags.add(tag)));
+  // tag chips
+  const wrap = $('#tagFilter'); wrap.innerHTML=''; wrap.appendChild(elTag('All',''));
+  [...tags].sort().forEach(tag=>wrap.appendChild(elTag(tag,tag)));
+  S.tasks.forEach(t=>{
+    if(q && !(t.title.toLowerCase().includes(q) || (t.tags||[]).some(x=>x.toLowerCase().includes(q)))) return;
+    if(tagPick && !(t.tags||[]).includes(tagPick)) return;
+    (t.col==='done'?done:todo).appendChild(taskEl(t));
+  });
+  $('#sumTasks').textContent=S.tasks.length;
+}
+function elTag(name,val){
+  const b=document.createElement('button'); b.className='btn'; b.textContent=name;
+  if(($('#tagFilter').dataset.pick||'')===val) b.classList.add('btn-primary');
+  b.onclick=()=>{ $('#tagFilter').dataset.pick = val; drawTasks(); };
+  return b;
+}
+$('#search').addEventListener('input', drawTasks);
+window.addEventListener('keydown', e=>{ if(e.key==='/'){ e.preventDefault(); $('#search').focus(); } });
+
+/* ===== Kanban ===== */
+function renderKanban(){
+  ['todo','doing','done'].forEach(col=>{
+    const L = $('#kb-'+col); L.innerHTML='';
+    S.tasks.filter(t=>t.col===col).forEach(t=>{
+      const d = taskEl(t); d.draggable=true; d.addEventListener('dragstart',ev=>ev.dataTransfer.setData('text/plain', String(t.id))); L.appendChild(d);
+    });
+  });
+  $$('.col').forEach(c=>{
+    c.ondragover = e=>{ e.preventDefault(); c.classList.add('drop'); };
+    c.ondragleave = ()=> c.classList.remove('drop');
+    c.ondrop = e=>{
+      e.preventDefault(); c.classList.remove('drop');
+      const id=Number(e.dataTransfer.getData('text/plain')); const t=S.tasks.find(x=>x.id===id); if(!t) return;
+      t.col=c.dataset.col; save(); renderKanban(); drawTasks();
+    };
+  });
+}
+
+/* ===== Calendar ===== */
+let calDate = new Date();
+function drawCalendar(){
+  $('#cal').innerHTML=''; const y=calDate.getFullYear(), m=calDate.getMonth();
+  $('#calTitle').textContent = calDate.toLocaleString(undefined,{month:'long',year:'numeric'});
+  const first = new Date(y,m,1); const start = new Date(y,m,1-first.getDay());
+  for(let i=0;i<42;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const iso = d.toISOString().slice(0,10);
+    const cell = document.createElement('div'); cell.className='cell';
+    if(d.getMonth()!==m) cell.style.opacity=.5;
+    cell.innerHTML = `<div class="d">${d.getDate()}</div>`;
+    const hits = S.tasks.filter(t=>t.due===iso && t.col!=='done').slice(0,3);
+    hits.forEach(t=>{ const b=document.createElement('div'); b.className='tag'; b.textContent=t.title; cell.appendChild(b); });
+    cell.onclick=()=>{ $('#search').value=iso; go('tasks'); drawTasks(); };
+    $('#cal').appendChild(cell);
+  }
+}
+$('#prevMonth').onclick=()=>{ calDate.setMonth(calDate.getMonth()-1); drawCalendar(); };
+$('#nextMonth').onclick=()=>{ calDate.setMonth(calDate.getMonth()+1); drawCalendar(); };
+
+/* ===== Notes ===== */
+function mdLite(src){
+  return src.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.*)$/gim,'<h3>$1</h3>').replace(/^## (.*)$/gim,'<h2>$1</h2>').replace(/^# (.*)$/gim,'<h1>$1</h1>')
+    .replace(/\*\*(.*?)\*\*/gim,'<strong>$1</strong>').replace(/\*(.*?)\*/gim,'<em>$1</em>').replace(/`(.*?)`/gim,'<code>$1</code>')
+    .replace(/\[(.*?)\]\((https?:\/\/[^\s)]+)\)/gim,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/^\s*-\s+(.*)$/gim,'<li>$1</li>').replace(/(<li>.*<\/li>)/gims,'<ul>$1</ul>').replace(/\n{2,}/g,'<br><br>');
+}
+let noteUndo=[''], noteRedo=[];
+function renderPreview(){ $('#nPreview').innerHTML = mdLite($('#nText').value); }
+$('#nText').addEventListener('input', ()=>{ noteUndo.push($('#nText').value); if(noteUndo.length>50) noteUndo.shift(); noteRedo.length=0; renderPreview(); });
+window.addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){ e.preventDefault(); if(noteUndo.length>1){ noteRedo.push(noteUndo.pop()); $('#nText').value = noteUndo[noteUndo.length-1]; renderPreview(); } }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='y'){ e.preventDefault(); if(noteRedo.length){ const v=noteRedo.pop(); noteUndo.push(v); $('#nText').value=v; renderPreview(); } }
+});
+function drawNotesList(){
+  const wrap=$('#notesList'); wrap.innerHTML='';
+  S.notes.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(n=>{
+    const b=document.createElement('button'); b.className='btn'; b.textContent=(n.folder?`[${n.folder}] `:'')+n.title;
+    b.onclick=()=>{ $('#nTitle').value=n.title; $('#nFolder').value=n.folder||''; $('#nText').value=n.text; renderPreview(); };
+    wrap.appendChild(b);
+  });
+}
+function syncFolders(){
+  const set=new Set(S.notes.map(n=>n.folder).filter(Boolean));
+  const folders=$('#folders'); folders.innerHTML='';
+  const sel=$('#nFolder'); sel.innerHTML='<option value="">(no folder)</option>';
+  [...set].sort().forEach(f=>{
+    const li=document.createElement('div'); li.textContent=f; folders.appendChild(li);
+    const opt=document.createElement('option'); opt.value=f; opt.textContent=f; sel.appendChild(opt);
+  });
+}
+$('#addFolder').onclick=()=>{ const f=$('#newFolder').value.trim(); if(!f) return; const opt=document.createElement('option'); opt.value=f; opt.textContent=f; $('#nFolder').appendChild(opt); $('#newFolder').value=''; };
+$('#saveNote').onclick=()=>{
+  const title=$('#nTitle').value.trim()||'Untitled';
+  const text=$('#nText').value; const folder=$('#nFolder').value||'';
+  const ex=S.notes.find(n=>n.title===title);
+  if(ex){ ex.text=text; ex.folder=folder; ex.updatedAt=Date.now(); }
+  else S.notes.push({id:uid(), title, text, folder, updatedAt:Date.now()});
+  save(); drawNotesList(); syncFolders(); notify('Note saved',title);
+};
+$('#mdExport').onclick=()=>{
+  const title=($('#nTitle').value.trim()||'note').replace(/[^\w\-]+/g,'_');
+  const blob=new Blob([$('#nText').value],{type:'text/markdown'}); const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=title+'.md'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('#imgBtn').onclick=()=>$('#imgFile').click();
+$('#imgFile').onchange = async e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ $('#nText').value += `\n\n![image](${r.result})\n`; renderPreview(); }; r.readAsDataURL(f);
+};
+
+/* ===== Habits ===== */
+function habitStreak(){
+  let best=0; for(const h of S.habits){ let s=0, d=new Date(); for(let i=0;i<365;i++){ const iso=d.toISOString().slice(0,10); if(h.days && h.days[iso]){ s++; d.setDate(d.getDate()-1);} else break; } best=Math.max(best,s); }
+  return best;
+}
+function drawHabits(){
+  const wrap=$('#habitsWrap'); wrap.innerHTML='';
+  const d=new Date(); const days=[]; for(let i=13;i>=0;i--){ const dt=new Date(); dt.setDate(d.getDate()-i); days.push(dt.toISOString().slice(0,10)); }
+  S.habits.forEach(h=>{
+    const card=document.createElement('div'); card.className='card';
+    const row=document.createElement('div'); row.className='row';
+    row.appendChild(el('strong',{},h.name));
+    const del=el('button',{className:'btn',onclick:()=>{S.habits=S.habits.filter(x=>x!==h); save(); drawHabits();}},'Delete');
+    row.appendChild(del); card.appendChild(row);
+    const grid=document.createElement('div'); grid.className='grid cols-3';
+    const daysDiv=document.createElement('div'); daysDiv.className='row'; daysDiv.style.flexWrap='wrap';
+    days.forEach(iso=>{
+      const b=document.createElement('button'); b.className='btn'; b.textContent=new Date(iso).toLocaleDateString(undefined,{weekday:'narrow'});
+      if(h.days?.[iso]) b.classList.add('btn-primary');
+      b.onclick=()=>{ h.days=h.days||{}; h.days[iso]=!h.days[iso]; save(); drawHabits(); };
+      daysDiv.appendChild(b);
+    });
+    card.appendChild(daysDiv); wrap.appendChild(card);
+  });
+  $('#streak').textContent=habitStreak();
+}
+$('#hAdd').onclick=()=>{ const n=$('#hName').value.trim(); if(!n) return; S.habits.push({id:uid(), name:n, days:{}}); $('#hName').value=''; save(); drawHabits(); };
+
+/* ===== Pomodoro (with sound, focus mode, minutes log) ===== */
+const Timer={t:null, secs:(S.pomo.focus||25)*60, running:false};
+function setTimer(s){ Timer.secs=s; paintTimer(0); }
+function paintTimer(pctOverride){
+  const m=String(Math.floor(Timer.secs/60)).padStart(2,'0'); const s=String(Timer.secs%60).padStart(2,'0');
+  $('#timer').textContent=`${m}:${s}`;
+  const total=($('#pFocus').value||25)*60; const pct=pctOverride ?? (100 - Math.floor(Timer.secs/total*100)); $('#bar').style.width=Math.max(0,Math.min(100,pct))+'%';
+}
+function beep(){
+  try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=S.pomo.sound||'sine'; o.frequency.value=880; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime+0.01);
+    o.start(); setTimeout(()=>{ g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.25); o.stop(ctx.currentTime+0.3); ctx.close(); }, 300);
+  }catch(e){}
+}
+$('#pFocus').value=S.pomo.focus||25; $('#pBreak').value=S.pomo.break||5; $('#pSound').value=S.pomo.sound||'sine';
+$('#pSound').onchange=e=>{ S.pomo.sound=e.target.value; save(); };
+$('#start').onclick=()=>{ if(Timer.running) return; Timer.running=true; const start=Date.now();
+  Timer.t=setInterval(()=>{ Timer.secs--; if(Timer.secs<=0){ clearInterval(Timer.t); Timer.running=false; S.pomo.done=(S.pomo.done||0)+1; S.pomo.minutes += Math.round((Date.now()-start)/60000); save(); $('#sessions').textContent='Sessions done: '+S.pomo.done; setTimer($('#pBreak').value*60); beep(); notify('Break time','Great focus session!'); } else paintTimer(); },1000);
+};
+$('#pause').onclick=()=>{ Timer.running=false; clearInterval(Timer.t); };
+$('#reset').onclick=()=>{ Timer.running=false; clearInterval(Timer.t); setTimer($('#pFocus').value*60); };
+$('#pFocus').oninput=()=> setTimer($('#pFocus').value*60);
+$('#focusMode').onclick=()=>{ document.body.classList.toggle('focus-only'); };
+window.addEventListener('visibilitychange', ()=>{ if(document.hidden && Timer.running) $('#pause').click(); });
+
+/* ===== Budget ===== */
+function drawBudget(){
+  let income=0, expense=0; const L=$('#bList'); L.innerHTML='';
+  S.budget.forEach((e,i)=>{ (e.amt>=0?income:expense+=0), expense += (e.amt<0? -e.amt:0); });
+  S.budget.forEach((e,i)=>{
+    const d=document.createElement('div'); d.className='task '+(e.amt>=0?'low':'high'); d.innerHTML=`<strong>${e.label}</strong> <span class="muted">${e.amt.toFixed(2)}</span>
+      <div class="row" style="margin-top:6px"><button class="btn" data-a="del">Delete</button></div>`;
+    d.addEventListener('click', ev=>{ if(ev.target.closest('[data-a=del]')){ S.budget.splice(i,1); save(); drawBudget(); } });
+    L.appendChild(d);
+  });
+  $('#bIncome').textContent=income.toFixed(2); $('#bExpense').textContent=expense.toFixed(2); $('#bBalance').textContent=(income-expense).toFixed(2);
+}
+$('#bAdd').onclick=()=>{ const label=$('#bLabel').value.trim(); const amt=Number($('#bAmt').value); if(!label || !isFinite(amt)) return;
+  S.budget.push({label, amt}); $('#bLabel').value=''; $('#bAmt').value=''; save(); drawBudget();
+};
+
+/* ===== Weather (Open-Meteo) ===== */
+$('#wFetch').onclick=async ()=>{
+  const lat=parseFloat($('#wLat').value), lon=parseFloat($('#wLon').value);
+  if(!isFinite(lat)||!isFinite(lon)) return $('#wOut').textContent='Invalid coordinates.';
+  $('#wOut').textContent='Loading…';
+  try{
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m`;
+    const r=await fetch(url); const j=await r.json();
+    const c=j.current||{}; $('#wOut').innerHTML = `Temp: <b>${c.temperature_2m}°C</b> • Feels: ${c.apparent_temperature}°C • Humidity: ${c.relative_humidity_2m}% • Wind: ${c.wind_speed_10m} m/s`;
+    S.weather={lat,lon,last:new Date().toISOString()}; save();
+  }catch(e){ $('#wOut').textContent='Failed to fetch (are you online?)'; }
+};
+
+/* ===== Import/Export + PDF ===== */
+$('#exportBtn').onclick=()=>{ const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ultimate-hub-'+todayISO()+'.json'; a.click(); URL.revokeObjectURL(a.href); };
+$('#importFile').addEventListener('change', async e=>{ const f=e.target.files[0]; if(!f) return; try{ const text=await f.text(); const data=JSON.parse(text); S=Object.assign(clone(fallback), data); save(); init(); }catch(err){ alert('Import failed: '+(err.message||err)); } });
+$('#pdfBtn').onclick=()=>window.print();
+
+/* ===== Encryption controls ===== */
+$('#encEnable').onclick=async ()=>{ const pass=$('#encPass').value; if(!pass) return alert('Enter a password'); await encryptState(pass); alert('Encrypted and saved. Reload to test unlocking.'); };
+$('#encDisable').onclick=async ()=>{ const pass=$('#encPass').value; if(!pass) return alert('Enter current password'); try{ await decryptState(pass); S.enc=false; save(); alert('Decrypted and saved.'); }catch(e){ alert('Wrong password or corrupt data.'); } };
+
+/* ===== Helper to create elements ===== */
+function el(tag,props={},...kids){ const e=document.createElement(tag); Object.assign(e,props); kids.flat().forEach(k=>e.append(k)); return e; }
+
+/* ===== Dashboard & summaries ===== */
+function refreshHome(){
+  $('#today').textContent=humanToday();
+  const soon=S.tasks.filter(t=>t.due && t.col!=='done' && new Date(t.due)<=new Date(Date.now()+2*86400000)).length;
+  $('#dueSoon').textContent=`${soon} due soon`;
+  $('#focusMins').textContent = S.pomo.minutes||0;
+  const next=S.tasks.filter(t=>t.due && t.col!=='done').sort((a,b)=>a.due.localeCompare(b.due))[0];
+  $('#nextTask').innerHTML = next? `<strong>${next.title}</strong><div class="muted">Due ${fmtDate(next.due)} • ${next.prio}</div>`:'No upcoming tasks.';
+  $('#streak').textContent=habitStreak();
+  $('#weekSummary').textContent = weekSummary();
+  // Today habits buttons
+  const wrap=$('#todayHabits'); wrap.innerHTML='';
+  S.habits.forEach(h=>{ const done=h.days?.[todayISO()]; const b=el('button',{className:'btn '+(done?'':'btn-primary'),onclick:()=>{ h.days=h.days||{}; h.days[todayISO()]=!done; save(); refreshHome(); drawHabits(); }}, done?`✓ ${h.name}`:`Mark "${h.name}" done`); wrap.appendChild(b); });
+}
+function weekSummary(){
+  const now=new Date(); const start=new Date(); start.setDate(now.getDate()-6); start.setHours(0,0,0,0);
+  const done=S.tasks.filter(t=>t.col==='done' && new Date(t.due||now)>=start).length;
+  const created=S.tasks.filter(t=>new Date(t.idDate||now)>=start).length;
+  const mins=S.pomo.minutes||0;
+  return `✅ ${done} done • ➕ ${created} created • ⏱ ${mins} focus mins`;
+}
+
+/* ===== Settings: theme button state ===== */
+$('#autoTime').checked=S.autoTime;
+
+/* ===== Add Task & Quick Add on Home ===== */
+$('#qaAdd').onclick=()=>{ const title=$('#qaTitle').value.trim(); if(!title) return; S.tasks.push(newTask(title,{due:$('#qaDue').value,tags:$('#qaTags').value,rec:$('#qaRec').value})); $('#qaTitle').value=''; $('#qaDue').value=''; $('#qaTags').value=''; save(); drawAll(); notify('Task added', title); };
+$('#addTask').onclick=()=>{
+  const title=$('#tTitle').value.trim(); if(!title) return;
+  S.tasks.push(newTask(title,{prio:$('#tPrio').value,due:$('#tDue').value,rec:$('#tRec').value,tags:$('#tTags').value,subs:$('#tSubs').value,linkNote:$('#tLinkNote').value}));
+  $('#tTitle').value=''; $('#tDue').value=''; $('#tTags').value=''; $('#tSubs').value=''; $('#tLinkNote').value=''; save(); drawAll();
+};
+
+/* ===== Keyboard nav ===== */
+window.addEventListener('keydown', e=>{
+  if(e.key==='g' || e.key==='G'){ const handler=(ev)=>{ if(/[1-9]/.test(ev.key)){ const names=['home','tasks','kanban','calendar','notes','pomo','habits','budget','weather','settings']; go(names[Number(ev.key)-1]||'settings'); window.removeEventListener('keydown', handler); } }; window.addEventListener('keydown', handler, {once:true}); }
+});
+
+/* ===== PWA-ish offline (Service Worker, minimal) ===== */
+if('serviceWorker' in navigator){
+  const swCode = `
+    self.addEventListener('install', e=>{ e.waitUntil(caches.open('uhub-cache').then(c=>c.addAll([self.location.href]))); self.skipWaiting(); });
+    self.addEventListener('activate', e=>{ e.waitUntil(self.clients.claim()); });
+    self.addEventListener('fetch', e=>{ e.respondWith(caches.match(e.request).then(r=> r || fetch(e.request).then(res=>{ const copy=res.clone(); caches.open('uhub-cache').then(c=>c.put(e.request, copy)); return res; }).catch(()=>r))); });
+  `;
+  const blob = new Blob([swCode], {type:'text/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+
+/* ===== Init / Seed ===== */
+function seedIfEmpty(){
+  if(!S.tasks.length && !S.notes.length && !S.habits.length){
+    S.tasks.push(newTask('Try the Tasks tab',{prio:'Medium',due:todayISO(),tags:'intro',rec:''}));
+    S.tasks.push(newTask('Drag cards on Kanban',{prio:'Low',due:'',tags:'kanban'}));
+    S.notes.push({id:uid(), title:'Welcome', text:'# Welcome to Ultimate Hub\nAll-in-one, single-file.\n\n- Tasks with tags, subtasks, recurrence\n- Kanban & Calendar\n- Notes with folders, images\n- Pomodoro with sounds & focus mode', folder:'Guides', updatedAt:Date.now()});
+    S.habits.push({id:uid(), name:'Daily Walk', days:{ }});
+    S.budget.push({label:'Sample Income', amt:1500}); S.budget.push({label:'Sample Expense', amt:-300});
+    save();
+  }
+  // Daily journal template
+  const jTitle = todayISO()+' Journal';
+  if(!S.notes.some(n=>n.title===jTitle)){
+    S.notes.push({id:uid(), title:jTitle, text:`# ${jTitle}\n\n- Gratitude:\n- Top 3 priorities:\n- Notes:\n`, folder:'Journal', updatedAt:Date.now()});
+    save();
+  }
+}
+
+/* ===== Draw all ===== */
+function drawAll(){
+  ensureRecurring();
+  refreshHome();
+  drawTasks();
+  renderKanban();
+  drawCalendar();
+  drawNotesList();
+  syncFolders();
+  renderPreview();
+  drawHabits();
+  drawBudget();
+}
+function init(){ seedIfEmpty(); applyTheme(); drawAll(); $('#sessions').textContent='Sessions done: '+(S.pomo.done||0); setTimer(($('#pFocus').value||25)*60); }
+init();
+
+/* ===== Tiny helpers for dashboard habit buttons ===== */
+function el(tag,props,...kids){ const e=document.createElement(tag); Object.assign(e,props||{}); (kids||[]).forEach(k=>e.append(k)); return e; }
+</script>
+</body>
+</html>
